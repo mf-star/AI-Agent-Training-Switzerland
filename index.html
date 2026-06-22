@@ -1,0 +1,773 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Best hiking destinations in Switzerland (2026 Guide) with interactive map, smart filters, planner, and a skiing minigame." />
+  <title>Best Hiking Destinations in Switzerland (2026 Guide)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {
+      --bg: #07111d;
+      --surface: rgba(255,255,255,.08);
+      --surface-2: rgba(255,255,255,.06);
+      --text: #e7eef8;
+      --muted: #aec0d7;
+      --accent: #73e7ff;
+      --accent-2: #8df3a6;
+      --accent-3: #ffd166;
+      --border: rgba(255,255,255,.12);
+      --shadow: 0 18px 48px rgba(0,0,0,.28);
+      --max: 1200px;
+      --radius: 24px;
+      --ring: 0 0 0 3px rgba(115,231,255,.22);
+      color-scheme: dark;
+    }
+    [data-theme="light"] {
+      --bg: #f4f8fc;
+      --surface: rgba(255,255,255,.88);
+      --surface-2: rgba(17,121,255,.04);
+      --text: #11243c;
+      --muted: #58718a;
+      --accent: #1179ff;
+      --accent-2: #08b36a;
+      --accent-3: #f59f00;
+      --border: rgba(17,36,60,.10);
+      --shadow: 0 18px 48px rgba(18,36,61,.10);
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(115,231,255,.14), transparent 28%),
+        radial-gradient(circle at top right, rgba(141,243,166,.08), transparent 20%),
+        linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 88%, black));
+      line-height: 1.62;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    a { color: inherit; }
+    img { display:block; max-width:100%; }
+    .shell { position: relative; isolation: isolate; }
+    .skip-link {
+      position:absolute; left:12px; top:-40px; z-index:999; background:var(--surface); padding:10px 14px; border-radius:12px; border:1px solid var(--border);
+    }
+    .skip-link:focus { top:12px; outline:none; box-shadow: var(--ring); }
+    .grid-overlay {
+      position: fixed; inset: 0; pointer-events:none; opacity:.45; z-index:-2;
+      background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: radial-gradient(circle at center, black 45%, transparent 88%);
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 100; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: color-mix(in srgb, var(--bg) 72%, transparent); border-bottom:1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: var(--max); margin: 0 auto; padding: 12px 20px; display:flex; gap:16px; justify-content:space-between; align-items:center;
+    }
+    .brand { display:flex; gap:12px; align-items:center; text-decoration:none; font-weight:800; }
+    .brand-dot {
+      width:40px; height:40px; border-radius:14px; display:grid; place-items:center; font-size:20px; font-weight:800;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color:#05111e; box-shadow:0 10px 22px rgba(115,231,255,.24);
+      cursor:pointer;
+    }
+    .nav-links { display:flex; flex-wrap:wrap; gap:8px; }
+    .nav-links a, .theme-toggle {
+      padding:10px 14px; border-radius:999px; border:1px solid transparent; text-decoration:none; background:transparent; color:var(--text); font:inherit; cursor:pointer;
+    }
+    .nav-links a:hover, .nav-links a:focus-visible, .theme-toggle:hover, .theme-toggle:focus-visible { background:var(--surface-2); border-color:var(--border); outline:none; box-shadow:var(--ring); }
+    .badge {
+      display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; font-weight:700; font-size:.92rem;
+      background: color-mix(in srgb, var(--accent) 12%, transparent); border:1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+    }
+    .hero {
+      min-height: 100svh; position:relative; display:grid; place-items:center; padding:88px 20px 36px; overflow:hidden;
+    }
+    .hero::before {
+      content:""; position:absolute; inset:0; z-index:-3;
+      background:
+        linear-gradient(180deg, rgba(7,17,29,.16), rgba(7,17,29,.48) 60%, rgba(7,17,29,.95)),
+        url('https://images.unsplash.com/photo-1521295121783-8a321d551ad2?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+      transform: scale(1.06);
+    }
+    [data-theme="light"] .hero::before {
+      background:
+        linear-gradient(180deg, rgba(244,248,252,.16), rgba(244,248,252,.52) 60%, rgba(244,248,252,.96)),
+        url('https://images.unsplash.com/photo-1521295121783-8a321d551ad2?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+    }
+    .aurora { position:absolute; inset:auto 0 28% auto; width:min(48vw,540px); height:min(48vw,540px); border-radius:50%; filter:blur(32px); z-index:-2; background:radial-gradient(circle, rgba(115,231,255,.26), transparent 62%); animation: floatGlow 10s ease-in-out infinite alternate; }
+    .mountain { position:absolute; left:-8vw; right:-8vw; bottom:-4vh; z-index:-1; transform-origin:center bottom; will-change:transform; }
+    .mountain.back { height:46vh; clip-path: polygon(0 100%, 8% 72%, 13% 75%, 19% 48%, 25% 65%, 31% 40%, 39% 56%, 46% 28%, 54% 67%, 62% 46%, 70% 69%, 77% 54%, 84% 76%, 91% 48%, 100% 100%); background:rgba(32,85,133,.52); filter:blur(6px); }
+    .mountain.mid { height:42vh; clip-path: polygon(0 100%, 0 75%, 9% 65%, 17% 34%, 24% 52%, 33% 28%, 41% 46%, 50% 18%, 59% 52%, 68% 26%, 78% 49%, 88% 36%, 100% 70%, 100% 100%); background:rgba(46,104,155,.7); }
+    .mountain.front { height:34vh; clip-path: polygon(0 100%, 0 70%, 10% 60%, 18% 38%, 27% 62%, 37% 40%, 45% 68%, 54% 35%, 63% 55%, 74% 28%, 84% 62%, 92% 50%, 100% 66%, 100% 100%); background:rgba(23,66,108,.92); }
+    .hero-content { width:100%; max-width:var(--max); display:grid; grid-template-columns:1.18fr .82fr; gap:28px; align-items:end; }
+    .hero-copy h1 { margin:14px 0 16px; font-size:clamp(2.9rem, 7vw, 6rem); line-height:.95; letter-spacing:-.05em; text-wrap:balance; max-width: 12ch; }
+    .gradient { background:linear-gradient(90deg, var(--accent), #d3fffd 45%, var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .hero-copy p { max-width:60ch; color:var(--muted); font-size:clamp(1rem, 2vw, 1.12rem); margin:0 0 18px; }
+    .hero-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; }
+    .btn { appearance:none; border:none; padding:14px 18px; border-radius:18px; text-decoration:none; font:inherit; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:10px; cursor:pointer; }
+    .btn:hover, .btn:focus-visible { transform:translateY(-2px); box-shadow:var(--shadow); outline:none; }
+    .btn-primary { background:linear-gradient(135deg, var(--accent), #b8fbff); color:#04111e; }
+    .btn-secondary { background:transparent; color:var(--text); border:1px solid var(--border); }
+    .hero-panel, .panel, .card, .recommendation, details, .mini-card {
+      background: var(--surface); border:1px solid var(--border); box-shadow: var(--shadow); border-radius: var(--radius); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .hero-panel { padding:20px; }
+    .hero-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:18px 0 22px; }
+    .metric { padding:14px; border-radius:18px; background:rgba(255,255,255,.08); text-align:center; }
+    .metric strong { display:block; font-size:1.32rem; }
+    .section { max-width:var(--max); margin:0 auto; padding:80px 20px 20px; }
+    .section-header { display:flex; gap:18px; justify-content:space-between; align-items:end; flex-wrap:wrap; margin-bottom:24px; }
+    .section-header h2 { margin:0; font-size:clamp(1.9rem, 4vw, 3rem); line-height:1.05; letter-spacing:-.04em; }
+    .section-header p { margin:0; color:var(--muted); max-width:60ch; }
+    .quick-guide, .filters-wrap, .map-layout, .planner-layout, .game-grid, .footer { display:grid; gap:20px; }
+    .quick-guide, .planner-layout, .footer { grid-template-columns:1fr 1fr; }
+    .filters-wrap { grid-template-columns:1fr .9fr; }
+    .map-layout { grid-template-columns:.9fr 1.1fr; }
+    .game-grid { grid-template-columns:1.2fr .8fr; }
+    .panel { padding:26px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:14px 10px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-size:.92rem; }
+    .chip-row, .meta { display:flex; flex-wrap:wrap; gap:10px; }
+    .chip, .meta span { display:inline-flex; align-items:center; gap:8px; padding:.55rem .88rem; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); font-size:.95rem; }
+    .filter-grid, .planner-grid { display:grid; gap:12px; }
+    .filter-grid { grid-template-columns:repeat(4,1fr); margin-bottom:16px; }
+    .planner-grid { grid-template-columns:repeat(2,1fr); }
+    .field label { display:block; margin-bottom:8px; font-size:.92rem; color:var(--muted); font-weight:600; }
+    .field select, .field input { width:100%; padding:14px 14px; border-radius:16px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; outline:none; }
+    .field select:focus, .field input:focus { box-shadow:var(--ring); border-color:color-mix(in srgb, var(--accent) 55%, transparent); }
+    .helper-text, .card p, .mini-card p, details p, details ul { color:var(--muted); }
+    .destination-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+    .card { overflow:hidden; display:flex; flex-direction:column; }
+    .card:hover { transform:translateY(-4px); }
+    .card-media { aspect-ratio: 16 / 10; position:relative; overflow:hidden; background:linear-gradient(135deg, rgba(115,231,255,.2), rgba(141,243,166,.18)); }
+    .card-media img { width:100%; height:100%; object-fit:cover; transition:transform .45s ease; }
+    .card:hover .card-media img { transform:scale(1.04); }
+    .card-media::after { content:""; position:absolute; inset:auto 0 0; height:42%; background:linear-gradient(180deg, transparent, rgba(7,17,29,.86)); }
+    .card-media .badge { position:absolute; top:14px; left:14px; z-index:1; }
+    .card-body { padding:20px; display:flex; flex-direction:column; gap:14px; flex:1; }
+    .eyebrow { color:var(--muted); font-size:.92rem; font-weight:700; }
+    .card h3 { margin:0; font-size:1.52rem; line-height:1.05; letter-spacing:-.03em; }
+    .card-topline { display:flex; gap:12px; justify-content:space-between; align-items:center; }
+    .hike-list, .controls-list { padding-left:18px; margin:0; }
+    .card-actions { margin-top:auto; display:flex; gap:10px; flex-wrap:wrap; }
+    .mini-card { padding:18px; }
+    .map-panel { border-radius:var(--radius); overflow:hidden; min-height:520px; border:1px solid var(--border); box-shadow:var(--shadow); }
+    #map { width:100%; min-height:520px; height:100%; }
+    .planner-output { display:grid; gap:14px; }
+    .recommendation { padding:18px; }
+    .faq-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+    details { padding:16px 18px; }
+    summary { cursor:pointer; font-weight:700; }
+    .game-shell {
+      position:relative; overflow:hidden; min-height:560px; border-radius:var(--radius); border:1px solid var(--border); box-shadow:var(--shadow); 
+      background: radial-gradient(circle at top, rgba(255,255,255,.22), transparent 30%), linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), linear-gradient(180deg, #eaf8ff 0%, #d7efff 36%, #b8e0ff 63%, #89cfff 100%);
+    }
+    #skiCanvas { width:100%; min-height:560px; height:100%; display:block; }
+    .game-overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:16px; pointer-events:none; }
+    .hud, .game-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .hud-chip, .game-toast {
+      pointer-events:none; background:rgba(7,17,29,.58); color:#f4fbff; border:1px solid rgba(255,255,255,.24); border-radius:999px; padding:10px 14px; font-weight:700; backdrop-filter:blur(10px);
+    }
+    [data-theme="light"] .hud-chip, [data-theme="light"] .game-toast { background:rgba(255,255,255,.76); color:#11243c; border-color:rgba(17,36,60,.12); }
+    .game-actions { pointer-events:auto; align-items:flex-end; }
+    .surprise-badge { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:linear-gradient(135deg, rgba(255,209,102,.18), rgba(115,231,255,.18)); border:1px dashed color-mix(in srgb, var(--accent-3) 55%, var(--border)); font-weight:800; font-size:.92rem; }
+    .easter-list { display:grid; gap:12px; margin-top:14px; }
+    .easter-item { padding:14px 16px; border:1px solid var(--border); border-radius:18px; background:var(--surface-2); }
+    .easter-item small { display:block; color:var(--muted); margin-top:4px; }
+    .game-status { min-height:24px; color:var(--muted); }
+    .footer { max-width:var(--max); margin:84px auto 36px; padding:28px 20px 0; border-top:1px solid var(--border); color:var(--muted); }
+    .fade-in { opacity:0; transform:translateY(26px); transition:opacity .65s ease, transform .65s ease; }
+    .fade-in.visible { opacity:1; transform:none; }
+    html.retro-mode .hero::before { filter:hue-rotate(150deg) saturate(1.28); }
+    @keyframes floatGlow { from{ transform:translate3d(0,0,0) scale(1);} to{ transform:translate3d(-20px,-10px,0) scale(1.08);} }
+    @media (max-width:1100px) {
+      .hero-content, .quick-guide, .filters-wrap, .map-layout, .planner-layout, .game-grid, .footer { grid-template-columns:1fr; }
+      .destination-grid { grid-template-columns:repeat(2,1fr); }
+      .filter-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width:720px) {
+      .topbar-inner { align-items:flex-start; }
+      .nav-links, .hero-metrics, .planner-grid, .faq-grid, .destination-grid, .filter-grid { grid-template-columns:1fr; }
+      .nav-links { justify-content:flex-start; }
+      .hero h1 { max-width:100%; }
+      .hero-metrics { display:grid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior:auto; }
+      *, *::before, *::after { animation:none !important; transition:none !important; }
+      .fade-in { opacity:1; transform:none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell" data-theme="dark">
+    <div class="grid-overlay" aria-hidden="true"></div>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#hero" aria-label="Switzerland Hiking Guide home">
+          <span class="brand-dot" aria-hidden="true">⛰</span>
+          <span>Switzerland Hiking Guide</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#quick-guide">Quick guide</a>
+          <a href="#explore">Trails</a>
+          <a href="#map-section">Map</a>
+          <a href="#planner">Planner</a>
+          <a href="#ski-game">Ski game</a>
+          <a href="#faqs">FAQs</a>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌗 Theme</button>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero" id="hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="mountain back" data-speed="0.10" aria-hidden="true"></div>
+      <div class="mountain mid" data-speed="0.18" aria-hidden="true"></div>
+      <div class="mountain front" data-speed="0.25" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-copy fade-in">
+          <span class="badge">🇨🇭 2026 immersive guide • planner-first • now playful</span>
+          <h1>Find your <span class="gradient">perfect Swiss hike</span>.</h1>
+          <p>Explore Switzerland’s alpine icons with an interactive map, smart filters, a destination planner, and — now — a skiing minigame plus hidden easter eggs for extra delight.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#explore">Explore destinations</a>
+            <a class="btn btn-secondary" href="#ski-game">Play the ski game</a>
+          </div>
+        </div>
+        <aside class="hero-panel fade-in" aria-label="Trip highlights">
+          <h2 style="margin:0 0 10px; font-size:1.1rem;">At a glance</h2>
+          <div class="hero-metrics">
+            <div class="metric"><strong>65,000 km</strong><span style="color:var(--muted)">marked trails</span></div>
+            <div class="metric"><strong>7</strong><span style="color:var(--muted)">featured regions/routes</span></div>
+            <div class="metric"><strong>1</strong><span style="color:var(--muted)">skiing minigame</span></div>
+          </div>
+          <ul style="margin:0; padding-left:18px; color:var(--muted)">
+            <li>Parallax hero and image-led destination cards</li>
+            <li>Interactive map with linked markers</li>
+            <li>Smart filtering and trip recommendations</li>
+            <li>Dark/light theme toggle with saved preference</li>
+            <li>Functional skiing minigame and three easter eggs</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <main id="main">
+      <section class="section" id="quick-guide">
+        <div class="section-header fade-in">
+          <div>
+            <span class="badge">Quick guide</span>
+            <h2>Where to hike in Switzerland</h2>
+          </div>
+          <p>Use this as a starting point, then refine with filters and the planner below.</p>
+        </div>
+        <div class="quick-guide">
+          <div class="panel fade-in">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Goal</th><th>Best destination</th></tr></thead>
+                <tbody>
+                  <tr><td>First-time visit</td><td>Jungfrau Region</td></tr>
+                  <tr><td>Iconic mountain views</td><td>Zermatt (Matterhorn)</td></tr>
+                  <tr><td>Short scenic hike</td><td>Oeschinensee</td></tr>
+                  <tr><td>Quiet / less touristy</td><td>Engadine & Swiss National Park</td></tr>
+                  <tr><td>Multi-day trekking</td><td>Haute Route / Via Alpina</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel fade-in">
+            <h3 style="margin-top:0; font-size:1.35rem;">Best time to hike</h3>
+            <p style="margin:0 0 12px; color:var(--muted);"><strong>Best months:</strong> June–September</p>
+            <div class="chip-row">
+              <span class="chip">☀️ July–August: best weather, busiest</span>
+              <span class="chip">🍃 June & September: fewer crowds</span>
+              <span class="chip">⚠️ Weather shifts quickly in the mountains</span>
+            </div>
+            <p class="helper-text">Swiss trail markings typically mean yellow (easy), red/white (mountain hiking), and blue (advanced alpine).</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="explore">
+        <div class="section-header fade-in">
+          <div>
+            <span class="badge">Smart filters</span>
+            <h2>Filter the trail ideas</h2>
+          </div>
+          <p>Choose the mix of difficulty, duration, and region you want. The response updates instantly.</p>
+        </div>
+        <div class="filters-wrap">
+          <div class="panel fade-in">
+            <div class="filter-grid" aria-label="Destination filters">
+              <div class="field">
+                <label for="difficultyFilter">Difficulty</label>
+                <select id="difficultyFilter">
+                  <option value="all">All levels</option>
+                  <option value="easy">Easy</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="challenging">Challenging</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="durationFilter">Duration</label>
+                <select id="durationFilter">
+                  <option value="all">Any duration</option>
+                  <option value="short">Short day hike</option>
+                  <option value="medium">Full day</option>
+                  <option value="multi">Multi-day</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="regionFilter">Region</label>
+                <select id="regionFilter">
+                  <option value="all">All regions</option>
+                  <option value="Valais">Valais</option>
+                  <option value="Bernese Oberland">Bernese Oberland</option>
+                  <option value="Graubünden">Graubünden</option>
+                  <option value="Central Switzerland">Central Switzerland</option>
+                  <option value="All Switzerland">All Switzerland</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="searchInput">Search</label>
+                <input id="searchInput" type="search" placeholder="Search destination or trail" />
+              </div>
+            </div>
+            <div class="chip-row" id="resultsSummary" aria-live="polite"></div>
+            <p class="helper-text">Tip: click “Focus on map” from any card to jump directly to its marker.</p>
+          </div>
+          <div class="panel fade-in">
+            <h3 style="margin-top:0; font-size:1.35rem;">What these filters help with</h3>
+            <div class="chip-row">
+              <span class="chip">🚶 Beginner-friendly picks</span>
+              <span class="chip">🧗 Stronger adventure options</span>
+              <span class="chip">🗺 Region-led itinerary building</span>
+              <span class="chip">⏱ Day trip vs multi-day</span>
+            </div>
+            <p class="helper-text">The gallery below includes the guide’s core destinations plus long-route trekking inspiration in the same system.</p>
+          </div>
+        </div>
+        <div class="destination-grid" id="destinationGrid" aria-live="polite"></div>
+      </section>
+
+      <section class="section" id="map-section">
+        <div class="section-header fade-in">
+          <div>
+            <span class="badge">Interactive map</span>
+            <h2>Click the map to explore each region</h2>
+          </div>
+          <p>Markers and cards are linked both ways for quick browsing.</p>
+        </div>
+        <div class="map-layout">
+          <div class="fade-in" id="mapList" style="display:grid; gap:14px;"></div>
+          <div class="map-panel fade-in"><div id="map" role="application" aria-label="Map of featured hiking destinations in Switzerland"></div></div>
+        </div>
+      </section>
+
+      <section class="section" id="planner">
+        <div class="section-header fade-in">
+          <div>
+            <span class="badge">Interactive planner</span>
+            <h2>Plan your hike in seconds</h2>
+          </div>
+          <p>Choose your trip length, experience level, vibe, and transport style to get ranked destination suggestions.</p>
+        </div>
+        <div class="planner-layout">
+          <div class="panel fade-in">
+            <form id="plannerForm">
+              <div class="planner-grid">
+                <div class="field"><label for="tripLength">Trip length</label><select id="tripLength" name="tripLength"><option value="1">1 day</option><option value="2">2 days</option><option value="3-5">3–5 days</option><option value="6+">6+ days</option></select></div>
+                <div class="field"><label for="experience">Experience level</label><select id="experience" name="experience"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div>
+                <div class="field"><label for="vibe">Preferred vibe</label><select id="vibe" name="vibe"><option value="iconic">Iconic views</option><option value="quiet">Quiet escape</option><option value="glacier">Glacier drama</option><option value="family">Easy & flexible</option><option value="adventure">Adventure trekking</option></select></div>
+                <div class="field"><label for="transport">Transport style</label><select id="transport" name="transport"><option value="public">Public transport only</option><option value="either">Either public transport or car</option></select></div>
+              </div>
+              <div class="hero-actions"><button type="submit" class="btn btn-primary">Get recommendations</button><button type="reset" class="btn btn-secondary">Reset</button></div>
+            </form>
+          </div>
+          <div class="panel fade-in">
+            <h3 style="margin-top:0; font-size:1.35rem;">Planner output</h3>
+            <p class="helper-text" style="margin-top:0;">The recommendations below are calculated from the destinations featured on the page.</p>
+            <div class="planner-output" id="plannerOutput" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="ski-game">
+        <div class="section-header fade-in">
+          <div>
+            <span class="badge">Playful extra</span>
+            <h2>Hit the slope: skiing minigame + hidden easter eggs</h2>
+          </div>
+          <p>Take a break from planning and ski down a tiny alpine run. Dodge trees, thread the gates, and uncover the hidden surprises baked into the page.</p>
+        </div>
+        <div class="game-grid">
+          <div class="game-shell fade-in" aria-label="Functional skiing minigame">
+            <canvas id="skiCanvas" width="900" height="560" aria-label="Skiing minigame canvas"></canvas>
+            <div class="game-overlay">
+              <div class="hud" aria-live="polite">
+                <span class="hud-chip">⛷ Score: <strong id="gameScore">0</strong></span>
+                <span class="hud-chip">🌲 Trees dodged: <strong id="gameTrees">0</strong></span>
+                <span class="hud-chip">🚩 Gates: <strong id="gameGates">0</strong></span>
+                <span class="hud-chip">⚡ Speed: <strong id="gameSpeed">1.0x</strong></span>
+              </div>
+              <div class="game-actions">
+                <button class="btn btn-primary" id="startGameBtn" type="button">Start run</button>
+                <button class="btn btn-secondary" id="restartGameBtn" type="button">Restart</button>
+                <div class="game-toast" id="gameMessage">Use ← → or A / D to steer. Press Space to hop.</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel fade-in">
+            <span class="surprise-badge">🥚 Three page easter eggs included</span>
+            <h3 style="margin:14px 0 10px; font-size:1.35rem;">How to play</h3>
+            <ul class="controls-list">
+              <li>Move left / right with <strong>← →</strong> or <strong>A / D</strong>.</li>
+              <li>Press <strong>Space</strong> to hop over a tight obstacle cluster.</li>
+              <li>Pass between the red gates for bonus points and avoid colliding with trees.</li>
+              <li>Your speed ramps up the longer you survive.</li>
+            </ul>
+            <div class="easter-list" aria-label="Easter egg hints">
+              <div class="easter-item"><strong>Konami surprise</strong><small>Try the classic sequence anywhere on the page for a retro alpine mode.</small></div>
+              <div class="easter-item"><strong>Secret summit bell</strong><small>Click the mountain logo in the top-left three times.</small></div>
+              <div class="easter-item"><strong>Lucky ski pass</strong><small>Score 120+ in the minigame to reveal a celebratory hidden message.</small></div>
+            </div>
+            <p class="game-status" id="easterEggStatus" aria-live="polite">Hint: this section has real interactions — not just decoration.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="faqs">
+        <div class="section-header fade-in">
+          <div>
+            <span class="badge">FAQ</span>
+            <h2>Helpful answers before you go</h2>
+          </div>
+          <p>Core guidance from the original guide — now with a cleaner layout and faster scanning.</p>
+        </div>
+        <div class="faq-grid">
+          <details class="fade-in" open><summary>Best place to hike in Switzerland?</summary><p>Jungfrau Region is the strongest all-round first choice for variety and accessibility, while Zermatt remains the classic pick for iconic Matterhorn views.</p></details>
+          <details class="fade-in"><summary>Is Switzerland beginner-friendly?</summary><p>Yes. Many routes are well signed and easy to combine with mountain railways, buses, and cable cars.</p></details>
+          <details class="fade-in"><summary>Can you hike without a car?</summary><p>Absolutely. Public transport works well for most of the featured hikes, especially Jungfrau, Zermatt, Lucerne, and Oeschinensee.</p></details>
+          <details class="fade-in"><summary>Most scenic hikes?</summary><ul><li>Five Lakes Walk (Zermatt)</li><li>Männlichen → Kleine Scheidegg</li><li>Oeschinensee Panorama Trail</li><li>Stoos Ridge Trail</li></ul></details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer fade-in">
+      <div>
+        <strong style="display:block; color:var(--text); margin-bottom:8px;">Final thoughts</strong>
+        Switzerland offers everything from relaxed lake walks to serious alpine trekking. If you want the most balanced first trip, start with Jungfrau or Zermatt, then use the planner to tailor the rest of your itinerary.
+      </div>
+      <div>
+        <strong style="display:block; color:var(--text); margin-bottom:8px;">Implementation note</strong>
+        This version uses remote photo assets and a Leaflet map library, so it works best in a browser with internet access.
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const destinations = [
+      {id:'zermatt',name:'Zermatt',title:'Iconic Matterhorn views',region:'Valais',difficulty:'easy',duration:'short',vibe:['iconic','family'],transport:'public',coords:[46.0207,7.7491],image:'https://images.unsplash.com/photo-1527668752968-14dc70a27c95?auto=format&fit=crop&w=1200&q=80',summary:'Classic Swiss alpine scenery with easy access to panoramas, trains, and photogenic viewpoints.',hikes:['Five Lakes Walk (5-Seenweg) · ~9–10 km · easy–moderate','Gornergrat → Riffelberg · easy panoramic descent with glacier views'],why:['Matterhorn iconography','Excellent mountain transport','Great choice for first-time photographers']},
+      {id:'jungfrau',name:'Jungfrau Region',title:'Best for first-time visitors',region:'Bernese Oberland',difficulty:'moderate',duration:'medium',vibe:['iconic','family'],transport:'public',coords:[46.5935,7.9091],image:'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80',summary:'A broad mix of ridge walks, waterfall valleys, and headline mountain scenery with excellent infrastructure.',hikes:['Männlichen → Kleine Scheidegg · easy–moderate ridge walk','Eiger Trail · moderate–challenging','Lauterbrunnen Valley Walk · waterfalls & valley scenery'],why:['All-level route mix','Excellent transport links','Strong first-trip versatility']},
+      {id:'oeschinensee',name:'Oeschinensee',title:'Short but unforgettable',region:'Bernese Oberland',difficulty:'moderate',duration:'short',vibe:['family','iconic'],transport:'public',coords:[46.4983,7.7263],image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80',summary:'Turquoise lake views paired with a manageable outing that works brilliantly as a day trip.',hikes:['Oeschinensee Panorama Trail · ~8–9 km · moderate'],why:['Lake-and-cliff drama','High reward for the effort','Great short-trip option']},
+      {id:'aletsch',name:'Aletsch Glacier',title:'Glacier-scale landscape',region:'Valais',difficulty:'challenging',duration:'medium',vibe:['glacier','adventure'],transport:'public',coords:[46.4167,8.0833],image:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80',summary:'Big glacier scenery, more space, and a feeling of mountain scale that stands apart from the lakeside hikes.',hikes:['Aletsch Panorama Trail · ~15–30 km'],why:['Dramatic glacier presence','Less crowded feel','Excellent for a strong day out']},
+      {id:'engadine',name:'Engadine & National Park',title:'Quiet wilderness hiking',region:'Graubünden',difficulty:'moderate',duration:'medium',vibe:['quiet','adventure'],transport:'either',coords:[46.6643,10.1700],image:'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1200&q=80',summary:'Protected landscapes, wildlife potential, and a slower rhythm for travelers who want fewer crowds.',hikes:['Protected valley and mountain routes across the Engadine and Swiss National Park'],why:['Strong wilderness feel','Excellent for photographers','Underrated compared with the headline resorts']},
+      {id:'lucerne',name:'Lucerne Region',title:'Accessible ridge and panorama hikes',region:'Central Switzerland',difficulty:'easy',duration:'short',vibe:['family','iconic'],transport:'public',coords:[46.9930,8.5853],image:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',summary:'Beginner-friendly options such as Mount Rigi and the Stoos Ridge Trail that are easy to fit into a shorter itinerary.',hikes:['Stoos Ridge Trail','Mount Rigi Panorama Trail'],why:['Short-trip friendly','Easy transport access','Low-friction option for mixed-ability groups']},
+      {id:'multi',name:'Haute Route / Via Alpina',title:'Best multi-day trekking inspiration',region:'All Switzerland',difficulty:'challenging',duration:'multi',vibe:['adventure','glacier'],transport:'either',coords:[46.3,7.9],image:'https://images.unsplash.com/photo-1483721310020-03333e577078?auto=format&fit=crop&w=1200&q=80',summary:'For trekkers seeking a bigger commitment, these long routes deliver the most sustained alpine journey across the country.',hikes:['Haute Route (Chamonix → Zermatt) · 180–220 km','Via Alpina (Swiss section) · ~390 km'],why:['Ambitious point-to-point journey','Big mountain immersion','Designed for committed trekkers']}
+    ];
+
+    const state = { theme: localStorage.getItem('swiss-hike-theme') || 'dark', difficulty:'all', duration:'all', region:'all', search:'' };
+    const shell = document.querySelector('.shell');
+    const themeToggle = document.getElementById('themeToggle');
+    const destinationGrid = document.getElementById('destinationGrid');
+    const mapList = document.getElementById('mapList');
+    const resultsSummary = document.getElementById('resultsSummary');
+    const plannerOutput = document.getElementById('plannerOutput');
+    const searchInput = document.getElementById('searchInput');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function setTheme(theme) {
+      state.theme = theme;
+      shell.setAttribute('data-theme', theme);
+      themeToggle.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+      themeToggle.textContent = theme === 'dark' ? '🌗 Theme' : '🌞 Theme';
+      localStorage.setItem('swiss-hike-theme', theme);
+    }
+    setTheme(state.theme);
+    themeToggle.addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+    const map = L.map('map', { scrollWheelZoom:false }).setView([46.75, 8.3], 7.2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, attribution:'&copy; OpenStreetMap contributors' }).addTo(map);
+    const markerById = new Map();
+    function createIcon(i) {
+      return L.divIcon({ className:'', html:`<div style="width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04111f;font-weight:800;border:2px solid rgba(255,255,255,.75);box-shadow:0 10px 22px rgba(0,0,0,.18);">${i}</div>`, iconSize:[32,32], iconAnchor:[16,16], popupAnchor:[0,-10] });
+    }
+    destinations.forEach((d, index) => {
+      const marker = L.marker(d.coords, { icon:createIcon(index + 1), title:d.name }).addTo(map);
+      marker.bindPopup(`<strong>${d.name}</strong><br>${d.title}<br><button type="button" data-focus-card="${d.id}" style="margin-top:8px;padding:8px 10px;border-radius:10px;border:none;background:#0ea5e9;color:white;cursor:pointer;">Open card</button>`);
+      marker.on('click', () => focusDestination(d.id, true));
+      markerById.set(d.id, marker);
+    });
+    map.on('popupopen', evt => {
+      const btn = evt.popup.getElement().querySelector('[data-focus-card]');
+      if (btn) btn.addEventListener('click', () => focusDestination(btn.dataset.focusCard, false));
+    });
+
+    function filteredDestinations() {
+      return destinations.filter(d => {
+        const difficultyOkay = state.difficulty === 'all' || d.difficulty === state.difficulty;
+        const durationOkay = state.duration === 'all' || d.duration === state.duration;
+        const regionOkay = state.region === 'all' || d.region === state.region;
+        const q = state.search.trim().toLowerCase();
+        const searchOkay = !q || [d.name, d.title, d.region, ...d.hikes].join(' ').toLowerCase().includes(q);
+        return difficultyOkay && durationOkay && regionOkay && searchOkay;
+      });
+    }
+    function summaryChips(items) {
+      const summary = [
+        `${items.length} destination${items.length === 1 ? '' : 's'} shown`,
+        state.difficulty === 'all' ? 'All difficulty levels' : `Difficulty: ${state.difficulty}`,
+        state.duration === 'all' ? 'Any duration' : `Duration: ${state.duration}`,
+        state.region === 'all' ? 'All regions' : `Region: ${state.region}`
+      ];
+      resultsSummary.innerHTML = summary.map(s => `<span class="chip">${s}</span>`).join('');
+    }
+    function renderCards(items) {
+      destinationGrid.innerHTML = items.map((d, index) => `
+        <article class="card fade-in" id="card-${d.id}" tabindex="-1">
+          <div class="card-media">
+            <img loading="lazy" decoding="async" src="${d.image}" alt="Scenic alpine landscape representing ${d.name}" />
+            <span class="badge">#${index + 1} • ${d.region}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-topline"><div><div class="eyebrow">${d.title}</div><h3>${d.name}</h3></div></div>
+            <p>${d.summary}</p>
+            <div class="meta">
+              <span>${d.difficulty}</span>
+              <span>${d.duration === 'multi' ? 'multi-day' : d.duration === 'medium' ? 'full day' : 'short day hike'}</span>
+              <span>${d.transport === 'public' ? 'public transport friendly' : 'public transport or car'}</span>
+            </div>
+            <div><strong>Top hikes</strong><ul class="hike-list">${d.hikes.map(item => `<li>${item}</li>`).join('')}</ul></div>
+            <div><strong>Why go</strong><div class="chip-row">${d.why.map(item => `<span class="chip">${item}</span>`).join('')}</div></div>
+            <div class="card-actions"><button class="btn btn-secondary" type="button" data-focus="${d.id}">Focus on map</button><button class="btn btn-primary" type="button" data-plan="${d.id}">Use in planner</button></div>
+          </div>
+        </article>`).join('');
+      destinationGrid.querySelectorAll('[data-focus]').forEach(btn => btn.addEventListener('click', () => focusDestination(btn.dataset.focus, true)));
+      destinationGrid.querySelectorAll('[data-plan]').forEach(btn => btn.addEventListener('click', () => { document.getElementById('planner').scrollIntoView({behavior: prefersReducedMotion ? 'auto' : 'smooth'}); const d = destinations.find(x => x.id === btn.dataset.plan); if (d) renderPlanner([d, ...plannerRecommendations({ tripLength:'2', experience:'intermediate', vibe:d.vibe[0], transport:d.transport })].slice(0,3)); }));
+      observeFades();
+    }
+    function renderMapList(items) {
+      mapList.innerHTML = items.map((d, index) => `<article class="mini-card"><div class="card-topline"><strong>${index + 1}. ${d.name}</strong><span class="chip">${d.region}</span></div><p>${d.title}</p><div class="card-actions" style="margin-top:14px;"><button class="btn btn-secondary" type="button" data-map-focus="${d.id}">Focus on map</button><button class="btn btn-primary" type="button" data-card-focus="${d.id}">Open card</button></div></article>`).join('');
+      mapList.querySelectorAll('[data-map-focus]').forEach(btn => btn.addEventListener('click', () => focusDestination(btn.dataset.mapFocus, true)));
+      mapList.querySelectorAll('[data-card-focus]').forEach(btn => btn.addEventListener('click', () => focusDestination(btn.dataset.cardFocus, false)));
+    }
+    function focusDestination(id, openPopup = true) {
+      const target = destinations.find(d => d.id === id);
+      if (!target) return;
+      const marker = markerById.get(id);
+      if (marker) {
+        map.flyTo(target.coords, openPopup ? 10.2 : 9.2, { duration: 1.1 });
+        if (openPopup) marker.openPopup();
+      }
+      const card = document.getElementById(`card-${id}`);
+      if (card) { card.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block:'center' }); card.focus({ preventScroll:true }); }
+    }
+    function renderAll() {
+      const items = filteredDestinations();
+      renderCards(items); renderMapList(items); summaryChips(items);
+      document.querySelectorAll('.leaflet-marker-icon').forEach(el => el.style.opacity = '.35');
+      items.forEach(d => { const marker = markerById.get(d.id); if (marker && marker._icon) marker._icon.style.opacity = '1'; });
+      if (items.length) map.fitBounds(L.latLngBounds(items.map(d => d.coords)).pad(.18));
+    }
+    document.getElementById('difficultyFilter').addEventListener('change', e => { state.difficulty = e.target.value; renderAll(); });
+    document.getElementById('durationFilter').addEventListener('change', e => { state.duration = e.target.value; renderAll(); });
+    document.getElementById('regionFilter').addEventListener('change', e => { state.region = e.target.value; renderAll(); });
+    searchInput.addEventListener('input', e => { state.search = e.target.value; renderAll(); });
+
+    function plannerRecommendations(formState) {
+      return destinations.map(d => {
+        let score = 0;
+        if (formState.experience === 'beginner') { if (d.difficulty === 'easy') score += 4; if (d.difficulty === 'moderate') score += 1; }
+        else if (formState.experience === 'intermediate') { if (d.difficulty === 'moderate') score += 4; if (d.difficulty === 'easy' || d.difficulty === 'challenging') score += 2; }
+        else { if (d.difficulty === 'challenging') score += 4; if (d.difficulty === 'moderate') score += 2; }
+        if (formState.tripLength === '1') { if (d.duration === 'short') score += 4; if (d.duration === 'medium') score += 2; }
+        if (formState.tripLength === '2') { if (d.duration === 'medium') score += 4; if (d.duration === 'short') score += 2; }
+        if (formState.tripLength === '3-5') { if (d.duration === 'medium') score += 3; if (d.duration === 'multi') score += 2; }
+        if (formState.tripLength === '6+') { if (d.duration === 'multi') score += 5; if (d.duration === 'medium') score += 2; }
+        if (d.vibe.includes(formState.vibe)) score += 5;
+        if (formState.transport === 'public' && d.transport === 'public') score += 2;
+        if (formState.transport === 'either') score += 1;
+        return { ...d, score };
+      }).sort((a, b) => b.score - a.score).slice(0, 3);
+    }
+    function renderPlanner(recs) {
+      plannerOutput.innerHTML = recs.map((d, i) => `<article class="recommendation"><div class="card-topline"><strong>${i + 1}. ${d.name}</strong><span class="chip">score ${d.score ?? '—'}</span></div><p style="margin:8px 0 10px;">${d.summary}</p><div class="chip-row"><span class="chip">${d.region}</span><span class="chip">${d.difficulty}</span><span class="chip">${d.duration === 'multi' ? 'multi-day' : d.duration}</span></div><div class="card-actions" style="margin-top:14px;"><button class="btn btn-secondary" type="button" data-map-focus="${d.id}">Focus on map</button><button class="btn btn-primary" type="button" data-card-focus="${d.id}">Open card</button></div></article>`).join('');
+      plannerOutput.querySelectorAll('[data-map-focus]').forEach(btn => btn.addEventListener('click', () => focusDestination(btn.dataset.mapFocus, true)));
+      plannerOutput.querySelectorAll('[data-card-focus]').forEach(btn => btn.addEventListener('click', () => focusDestination(btn.dataset.cardFocus, false)));
+    }
+    const plannerForm = document.getElementById('plannerForm');
+    plannerForm.addEventListener('submit', e => { e.preventDefault(); renderPlanner(plannerRecommendations(Object.fromEntries(new FormData(plannerForm).entries()))); });
+    plannerForm.addEventListener('reset', () => setTimeout(() => renderPlanner(plannerRecommendations({ tripLength:'1', experience:'beginner', vibe:'iconic', transport:'public' })), 0));
+
+    function observeFades() {
+      const items = document.querySelectorAll('.fade-in:not(.visible)');
+      if (!('IntersectionObserver' in window) || prefersReducedMotion) { items.forEach(i => i.classList.add('visible')); return; }
+      const observer = new IntersectionObserver(entries => { entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); } }); }, { threshold:.14 });
+      items.forEach(item => observer.observe(item));
+    }
+    if (!prefersReducedMotion) {
+      const layers = document.querySelectorAll('.mountain'); const hero = document.querySelector('.hero');
+      window.addEventListener('scroll', () => {
+        const rect = hero.getBoundingClientRect(); const progress = Math.max(0, Math.min(1, -rect.top / (hero.offsetHeight || 1)));
+        layers.forEach(layer => { const speed = Number(layer.dataset.speed || 0.1); layer.style.transform = `translate3d(0, ${progress * 120 * speed}px, 0)`; });
+      }, { passive:true });
+    }
+
+    // Skiing minigame + easter eggs
+    const skiCanvas = document.getElementById('skiCanvas');
+    const skiCtx = skiCanvas.getContext('2d');
+    const scoreEl = document.getElementById('gameScore');
+    const treesEl = document.getElementById('gameTrees');
+    const gatesEl = document.getElementById('gameGates');
+    const speedEl = document.getElementById('gameSpeed');
+    const msgEl = document.getElementById('gameMessage');
+    const easterEggStatus = document.getElementById('easterEggStatus');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const restartGameBtn = document.getElementById('restartGameBtn');
+    const gameState = { running:false, raf:null, skier:{x:skiCanvas.width / 2, y:skiCanvas.height - 92, radius:16, vy:0, jumping:false}, keys:{left:false,right:false}, obstacles:[], particles:[], score:0, dodged:0, gates:0, speed:1, spawnTick:0, lastTime:0, luckyUnlocked:false };
+    const rand = (min, max) => Math.random() * (max - min) + min;
+
+    function updateHud() {
+      scoreEl.textContent = Math.floor(gameState.score).toString();
+      treesEl.textContent = gameState.dodged.toString();
+      gatesEl.textContent = gameState.gates.toString();
+      speedEl.textContent = `${gameState.speed.toFixed(1)}x`;
+    }
+    function drawBackground() {
+      skiCtx.clearRect(0, 0, skiCanvas.width, skiCanvas.height);
+      const grad = skiCtx.createLinearGradient(0, 0, 0, skiCanvas.height);
+      grad.addColorStop(0, '#eff9ff'); grad.addColorStop(.45, '#d8efff'); grad.addColorStop(1, '#95cffd');
+      skiCtx.fillStyle = grad; skiCtx.fillRect(0, 0, skiCanvas.width, skiCanvas.height);
+      skiCtx.fillStyle = 'rgba(60, 120, 178, 0.22)';
+      skiCtx.beginPath(); skiCtx.moveTo(0, 180); skiCtx.lineTo(110, 78); skiCtx.lineTo(220, 165); skiCtx.lineTo(330, 70); skiCtx.lineTo(470, 170); skiCtx.lineTo(620, 54); skiCtx.lineTo(760, 165); skiCtx.lineTo(900, 95); skiCtx.lineTo(900, 260); skiCtx.lineTo(0, 260); skiCtx.closePath(); skiCtx.fill();
+      skiCtx.fillStyle = 'rgba(37, 82, 128, 0.3)';
+      skiCtx.beginPath(); skiCtx.moveTo(0, 245); skiCtx.lineTo(120, 138); skiCtx.lineTo(260, 225); skiCtx.lineTo(380, 120); skiCtx.lineTo(520, 220); skiCtx.lineTo(670, 106); skiCtx.lineTo(825, 210); skiCtx.lineTo(900, 160); skiCtx.lineTo(900, 330); skiCtx.lineTo(0, 330); skiCtx.closePath(); skiCtx.fill();
+      skiCtx.strokeStyle = 'rgba(255,255,255,.18)'; skiCtx.lineWidth = 2; skiCtx.setLineDash([10, 14]);
+      for (let i = 0; i < 5; i++) { skiCtx.beginPath(); skiCtx.moveTo(140 + i * 150, 0); skiCtx.lineTo(260 + i * 120, skiCanvas.height); skiCtx.stroke(); }
+      skiCtx.setLineDash([]);
+      skiCtx.fillStyle = 'rgba(255,255,255,.18)';
+      for (let i = 0; i < 34; i++) { skiCtx.beginPath(); skiCtx.arc((i * 97 + performance.now() * 0.02) % (skiCanvas.width + 30), (i * 43) % skiCanvas.height, rand(1.2, 2.6), 0, Math.PI * 2); skiCtx.fill(); }
+    }
+    function drawTree(x, y, size) {
+      skiCtx.fillStyle = '#6b4f2a'; skiCtx.fillRect(x - size * .12, y + size * .42, size * .24, size * .6);
+      skiCtx.fillStyle = '#0f6f4a';
+      for (let i = 0; i < 3; i++) { skiCtx.beginPath(); skiCtx.moveTo(x, y - size + i * size * .32); skiCtx.lineTo(x - size * .72 + i * 4, y + i * size * .25); skiCtx.lineTo(x + size * .72 - i * 4, y + i * size * .25); skiCtx.closePath(); skiCtx.fill(); }
+      skiCtx.fillStyle = 'rgba(255,255,255,.34)'; skiCtx.beginPath(); skiCtx.arc(x - size * .15, y - size * .3, size * .1, 0, Math.PI * 2); skiCtx.fill();
+    }
+    function drawGate(x, y, gap) {
+      skiCtx.strokeStyle = '#e5484d'; skiCtx.lineWidth = 5; skiCtx.beginPath(); skiCtx.moveTo(x - gap / 2, y - 20); skiCtx.lineTo(x - gap / 2, y + 26); skiCtx.moveTo(x + gap / 2, y - 20); skiCtx.lineTo(x + gap / 2, y + 26); skiCtx.stroke();
+      skiCtx.fillStyle = '#ffffff'; skiCtx.beginPath(); skiCtx.arc(x - gap / 2, y - 22, 4, 0, Math.PI * 2); skiCtx.fill(); skiCtx.beginPath(); skiCtx.arc(x + gap / 2, y - 22, 4, 0, Math.PI * 2); skiCtx.fill();
+      skiCtx.strokeStyle = 'rgba(229,72,77,.26)'; skiCtx.lineWidth = 2; skiCtx.setLineDash([5, 5]); skiCtx.beginPath(); skiCtx.moveTo(x - gap / 2, y + 4); skiCtx.lineTo(x + gap / 2, y + 4); skiCtx.stroke(); skiCtx.setLineDash([]);
+    }
+    function drawSkier() {
+      const { x, y, radius } = gameState.skier; const tilt = gameState.keys.left ? -0.18 : gameState.keys.right ? 0.18 : 0;
+      skiCtx.save(); skiCtx.translate(x, y); skiCtx.rotate(tilt);
+      skiCtx.strokeStyle = '#514643'; skiCtx.lineWidth = 3; skiCtx.beginPath(); skiCtx.moveTo(-18, 18); skiCtx.lineTo(8, 22); skiCtx.moveTo(-8, 18); skiCtx.lineTo(18, 22); skiCtx.stroke();
+      skiCtx.fillStyle = '#202635'; skiCtx.beginPath(); skiCtx.arc(0, -10, radius * .46, 0, Math.PI * 2); skiCtx.fill();
+      skiCtx.fillStyle = '#f7c58f'; skiCtx.beginPath(); skiCtx.arc(0, -2, radius * .34, 0, Math.PI * 2); skiCtx.fill();
+      skiCtx.fillStyle = '#ff6f61'; skiCtx.fillRect(-10, 2, 20, 22);
+      skiCtx.strokeStyle = '#ffffff'; skiCtx.beginPath(); skiCtx.moveTo(-10, 8); skiCtx.lineTo(-20, 24); skiCtx.moveTo(10, 8); skiCtx.lineTo(20, 24); skiCtx.stroke();
+      skiCtx.restore();
+    }
+    function addParticle() {
+      gameState.particles.push({ x:gameState.skier.x, y:gameState.skier.y + 14, r:rand(1.4, 3.4), a:.45, vy:rand(.6, 1.2) });
+      if (gameState.particles.length > 90) gameState.particles.shift();
+    }
+    function drawParticles() {
+      for (const p of gameState.particles) { skiCtx.globalAlpha = p.a; skiCtx.fillStyle = '#fff'; skiCtx.beginPath(); skiCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); skiCtx.fill(); p.y += p.vy; p.a -= .008; }
+      skiCtx.globalAlpha = 1; gameState.particles = gameState.particles.filter(p => p.a > 0);
+    }
+    function drawSlope() { drawBackground(); drawParticles(); for (const obs of gameState.obstacles) { if (obs.type === 'tree') drawTree(obs.x, obs.y, obs.size); else drawGate(obs.x, obs.y, obs.gap); } drawSkier(); }
+    function spawnObstacle() {
+      const laneX = rand(80, skiCanvas.width - 80);
+      if (Math.random() < .58) gameState.obstacles.push({ type:'tree', x:laneX, y:-40, size:rand(18, 28), vy:rand(3.1, 4.4) * gameState.speed, scored:false });
+      else {
+        const gap = rand(90, 120); const center = Math.min(Math.max(laneX, 120), skiCanvas.width - 120);
+        gameState.obstacles.push({ type:'gate', x:center, y:-40, gap, vy:rand(3.0, 4.0) * gameState.speed, scored:false });
+      }
+    }
+    function resetGame(start = false) {
+      gameState.running = start; gameState.skier = { x:skiCanvas.width / 2, y:skiCanvas.height - 92, radius:16, vy:0, jumping:false }; gameState.keys = { left:false, right:false }; gameState.obstacles = []; gameState.particles = []; gameState.score = 0; gameState.dodged = 0; gameState.gates = 0; gameState.speed = 1; gameState.spawnTick = 0; gameState.lastTime = 0; gameState.luckyUnlocked = false; updateHud(); msgEl.textContent = start ? 'Run started — thread the gates and avoid the trees!' : 'Use ← → or A / D to steer. Press Space to hop.'; if (gameState.raf) cancelAnimationFrame(gameState.raf); drawSlope(); if (start) gameState.raf = requestAnimationFrame(gameLoop);
+    }
+    function endRun(reason) {
+      gameState.running = false; if (gameState.raf) cancelAnimationFrame(gameState.raf); msgEl.textContent = `${reason} Press Restart to try again.`;
+      if (gameState.score >= 120 && !gameState.luckyUnlocked) { gameState.luckyUnlocked = true; easterEggStatus.textContent = '🎿 Lucky ski pass unlocked: you found the high-score easter egg.'; }
+    }
+    function gameLoop(ts) {
+      if (!gameState.running) return; if (!gameState.lastTime) gameState.lastTime = ts; const dt = Math.min((ts - gameState.lastTime) / 16.6667, 2); gameState.lastTime = ts;
+      gameState.spawnTick += dt; gameState.speed = Math.min(3.2, 1 + gameState.score / 170); if (gameState.spawnTick > 20 / gameState.speed) { spawnObstacle(); gameState.spawnTick = 0; }
+      const skier = gameState.skier; const steer = 6.5 * dt * gameState.speed; if (gameState.keys.left) skier.x -= steer; if (gameState.keys.right) skier.x += steer; skier.x = Math.max(26, Math.min(skiCanvas.width - 26, skier.x));
+      if (skier.jumping) { skier.vy += .75 * dt; skier.y += skier.vy * dt; if (skier.y >= skiCanvas.height - 92) { skier.y = skiCanvas.height - 92; skier.vy = 0; skier.jumping = false; } }
+      addParticle();
+      for (const obs of gameState.obstacles) {
+        obs.y += obs.vy * dt;
+        if (obs.type === 'tree') {
+          const hit = Math.hypot(skier.x - obs.x, skier.y - obs.y) < (skier.radius + obs.size * .65);
+          if (hit && !skier.jumping) { endRun('You clipped a tree!'); break; }
+          if (!obs.scored && obs.y > skier.y + 26) { obs.scored = true; gameState.score += 8; gameState.dodged += 1; }
+        } else {
+          const withinY = Math.abs(obs.y - skier.y) < 26; const insideGap = skier.x > obs.x - obs.gap / 2 + 6 && skier.x < obs.x + obs.gap / 2 - 6; const poleHit = withinY && (Math.abs(skier.x - (obs.x - obs.gap / 2)) < 10 || Math.abs(skier.x - (obs.x + obs.gap / 2)) < 10);
+          if (poleHit && !skier.jumping) { endRun('You hit a gate pole!'); break; }
+          if (!obs.scored && obs.y > skier.y && insideGap) { obs.scored = true; gameState.score += 14; gameState.gates += 1; msgEl.textContent = 'Clean gate! Keep carving.'; }
+        }
+      }
+      gameState.obstacles = gameState.obstacles.filter(obs => obs.y < skiCanvas.height + 80); updateHud(); drawSlope(); gameState.raf = requestAnimationFrame(gameLoop);
+    }
+    function handleGameKey(event, isDown) {
+      const key = event.key.toLowerCase();
+      if (['arrowleft','a'].includes(key)) { gameState.keys.left = isDown; if (isDown) event.preventDefault(); }
+      if (['arrowright','d'].includes(key)) { gameState.keys.right = isDown; if (isDown) event.preventDefault(); }
+      if (isDown && (key === ' ' || key === 'spacebar')) { if (!gameState.skier.jumping && gameState.running) { gameState.skier.jumping = true; gameState.skier.vy = -8.8; msgEl.textContent = 'Hop!'; } event.preventDefault(); }
+    }
+    window.addEventListener('keydown', e => handleGameKey(e, true)); window.addEventListener('keyup', e => handleGameKey(e, false));
+    startGameBtn.addEventListener('click', () => resetGame(true)); restartGameBtn.addEventListener('click', () => resetGame(true));
+
+    // Easter eggs
+    const konami = ['arrowup','arrowup','arrowdown','arrowdown','arrowleft','arrowright','arrowleft','arrowright','b','a'];
+    let konamiBuffer = [];
+    window.addEventListener('keydown', event => {
+      const key = event.key.toLowerCase(); konamiBuffer.push(key); konamiBuffer = konamiBuffer.slice(-konami.length);
+      if (konami.every((v, i) => konamiBuffer[i] === v)) {
+        document.documentElement.classList.toggle('retro-mode');
+        easterEggStatus.textContent = document.documentElement.classList.contains('retro-mode') ? '🕹 Retro alpine mode enabled. Nice code memory.' : 'Retro alpine mode disabled.';
+        msgEl.textContent = 'Konami surprise activated!';
+      }
+    });
+    const brandDot = document.querySelector('.brand-dot');
+    let bellClicks = 0, bellTimeout = null;
+    brandDot.addEventListener('click', () => {
+      bellClicks += 1; clearTimeout(bellTimeout); bellTimeout = setTimeout(() => bellClicks = 0, 1200);
+      if (bellClicks >= 3) { bellClicks = 0; easterEggStatus.textContent = '🔔 Secret summit bell found — the mountain approves your route choices.'; msgEl.textContent = 'You rang the summit bell!'; }
+    });
+
+    // init
+    renderAll();
+    renderPlanner(plannerRecommendations({ tripLength:'1', experience:'beginner', vibe:'iconic', transport:'public' }));
+    observeFades();
+    resetGame(false);
+  </script>
+</body>
+</html>
